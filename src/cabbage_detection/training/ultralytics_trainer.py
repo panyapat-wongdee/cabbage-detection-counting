@@ -76,6 +76,9 @@ def build_ultralytics_train_args(
         "fliplr": config.augmentation.horizontal_flip,
         "mosaic": config.augmentation.mosaic,
     }
+    if config.evaluation.nms_owner == "none":
+        # Validate with the NMS-free head; already the default in 8.4.9.
+        args["nms"] = False
     if config.execution.workers is not None:
         args["workers"] = config.execution.workers
     if config.execution.seed is not None:

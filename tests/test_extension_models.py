@@ -83,3 +83,21 @@ def test_nms_owner_must_match_the_detection_head():
         _check_nms_owner("ultralytics", _model_with_head(True))
     with pytest.raises(ValueError, match="needs NMS"):
         _check_nms_owner("none", _model_with_head(False))
+    # Newer Ultralytics reports end2end=False until nms=False is requested;
+    # the one-to-one branch still identifies the head.
+    dormant = _model_with_head(False)
+    dormant.model.model[0].one2one_cv2 = object()
+    _check_nms_owner("none", dormant)
+    with pytest.raises(ValueError, match="applies no NMS"):
+        _check_nms_owner("ultralytics", dormant)
+
+
+@pytest.mark.parametrize(("model", "expected"), [("yolo26n", False), ("rt-detr-l", False), ("yolo11n", None)])
+def test_nms_free_models_request_their_nms_free_head(model: str, expected: bool | None, tmp_path: Path):
+    """Ultralytics 8.4.9 used the head by default; later releases need nms=False."""
+    from cabbage_detection.models.ultralytics_adapter import UltralyticsAdapter
+    from cabbage_detection.training.ultralytics_trainer import build_ultralytics_train_args
+
+    config = load_config(Path(f"configs/ultralytics/{model}.yaml"))
+    assert UltralyticsAdapter(config)._predict_arguments().get("nms") is expected
+    assert build_ultralytics_train_args(config, tmp_path / "data.yaml", tmp_path / "run").get("nms") is expected

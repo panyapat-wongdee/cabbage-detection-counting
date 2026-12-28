@@ -40,3 +40,38 @@ def test_local_weight_smoke(model_name: str, config_path: str, weight_name: str)
     assert records[0].postprocessing is not None
     expected_nms_owner = "none" if model_name == "rt-detr-l" else "ultralytics"
     assert records[0].postprocessing.nms_owner == expected_nms_owner
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("config_name", "architecture"),
+    [
+        ("yolov8n", "yolov8n.yaml"),
+        ("yolo11n", "yolo11n.yaml"),
+        ("yolo12n", "yolo12n.yaml"),
+        ("yolo26n", "yolo26n.yaml"),
+        ("rt-detr-l", "rtdetr-l.yaml"),
+    ],
+)
+def test_installed_ultralytics_predicts_through_the_adapter(tmp_path: Path, config_name: str, architecture: str):
+    """Exercise the real framework offline: random one-class weights, one synthetic image."""
+    ultralytics = pytest.importorskip("ultralytics")
+    from dataclasses import replace
+
+    from PIL import Image
+    from ultralytics.nn.tasks import DetectionModel, RTDETRDetectionModel
+
+    config = load_config(Path(f"configs/ultralytics/{config_name}.yaml"))
+    config = replace(config, execution=replace(config.execution, device="cpu"))
+    is_rtdetr = config_name == "rt-detr-l"
+    wrapper = (ultralytics.RTDETR if is_rtdetr else ultralytics.YOLO)(architecture)
+    wrapper.model = (RTDETRDetectionModel if is_rtdetr else DetectionModel)(architecture, nc=1, verbose=False)
+    checkpoint = tmp_path / "best.pt"
+    wrapper.save(checkpoint)
+    image = tmp_path / "field.png"
+    Image.new("RGB", (640, 480), color=(60, 110, 50)).save(image)
+
+    records = UltralyticsAdapter(config).predict(image, checkpoint)
+
+    assert [record.image_id for record in records] == ["field"]
+    assert records[0].postprocessing.nms_owner == config.evaluation.nms_owner

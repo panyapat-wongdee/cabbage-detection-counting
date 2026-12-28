@@ -112,6 +112,9 @@ def evaluate_ultralytics_native(
         "plots": False,
         "save_json": False,
     }
+    if config.evaluation.nms_owner == "none":
+        # Selects the NMS-free head; already the default in 8.4.9.
+        validation_args["nms"] = False
     native_result = model.val(**validation_args)
     box_metrics = getattr(native_result, "box", None)
     if box_metrics is None:

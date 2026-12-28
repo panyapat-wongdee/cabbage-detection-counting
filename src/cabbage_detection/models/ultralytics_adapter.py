@@ -17,11 +17,17 @@ def _check_nms_owner(nms_owner: str, model: Any) -> None:
     YOLO26 heads are end-to-end (one-to-one) and skip NMS, like RT-DETR's
     decoder; YOLOv8/11/12 heads need it. Recording the wrong owner would
     misstate the post-processing behind every prediction.
+
+    The head is recognised by its one-to-one branch as well as its ``end2end``
+    flag: Ultralytics releases after 8.4.80 leave the flag false until a call
+    passes ``nms=False``.
     """
-    end2end = getattr(model.model.model[-1], "end2end", None)
+    head = model.model.model[-1]
+    end2end = getattr(head, "end2end", None)
     if end2end is None:
         return
-    if bool(end2end) and nms_owner != "none":
+    end2end = bool(end2end) or getattr(head, "one2one_cv2", None) is not None
+    if end2end and nms_owner != "none":
         raise ValueError(f"end-to-end detection head applies no NMS; set evaluation.nms_owner: none, not {nms_owner}")
     if not end2end and nms_owner == "none":
         raise ValueError("this detection head needs NMS; evaluation.nms_owner cannot be none")
@@ -97,7 +103,7 @@ class UltralyticsAdapter(ModelAdapter):
             device = "0"
         elif device.startswith("cuda:"):
             device = device.split(":", 1)[1]
-        return {
+        arguments: dict[str, object] = {
             "imgsz": self.config.image_size[0],
             "conf": self.config.confidence_threshold,
             "iou": self.config.iou_threshold,
@@ -106,6 +112,10 @@ class UltralyticsAdapter(ModelAdapter):
             "verbose": False,
             "save": False,
         }
+        if self.config.evaluation.nms_owner == "none":
+            # Selects the NMS-free head; already the default in 8.4.9.
+            arguments["nms"] = False
+        return arguments
 
     def predict_iter(self, sources, checkpoint: Path):
         """Yield a record per source with one checkpoint load."""
