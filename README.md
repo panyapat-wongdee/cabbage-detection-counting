@@ -146,6 +146,14 @@ SSDLite lies outside both plotted ranges. Circles are torchvision, triangles
 Ultralytics; hollow marks † and tinted marks ‡. Vector version:
 [`model_comparison_test.svg`](docs/figures/model_comparison_test.svg).*
 
+![Four scatter plots of predicted against annotated cabbages per test image. FCOS and YOLO26m follow the diagonal, with totals 3.7% and 2.3% too high. RT-DETR-L lies above it on 83 of 92 images, 13.0% too high in total. SSDLite falls far below it, most of all on images with more than 70 cabbages, 44.7% too low in total.](docs/figures/count_agreement_test.png)
+
+*Predicted against annotated cabbages for each of the 92 test images; the
+dashed line is a perfect count. Shown are the best counting F1 (FCOS), the
+closest total (YOLO26m‡), and the largest over-count and under-count (RT-DETR-L,
+SSDLite†). On the seven images with more than 70 cabbages, SSDLite reports only
+22% as many as are annotated. Regenerate with `scripts/make_figures.py counting`.*
+
 All per-split tables, per-image rows, plots, and provenance are under
 [`results/reproduced/`](results/reproduced/); train and validation splits are
 reported there separately and are never pooled with test. Every run is
@@ -298,6 +306,7 @@ overwrites an earlier one.
 | metrics, AP score range, native validation, comparison, promotion | [`docs/evaluation.md`](docs/evaluation.md) |
 | every config field and its provenance | [`docs/configuration.md`](docs/configuration.md) |
 | implemented protocol and its deviations | [`docs/reproduction-protocol.md`](docs/reproduction-protocol.md) |
+| everything else | [documentation index](docs/README.md) |
 
 ## Installation
 

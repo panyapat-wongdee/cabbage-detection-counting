@@ -6,7 +6,6 @@ allowed_doi_paths:
   - docs/dataset.md
   - docs/licensing-and-attribution.md
   - docs/source-provenance.md
-  - docs/artifact-inventory.md
   - docs/reproducibility.md
   - weights/README.md
   - weights/provenance.yaml
