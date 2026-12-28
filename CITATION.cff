@@ -8,9 +8,7 @@ date-released: 2026-09-25
 repository-code: "https://github.com/panyapat-wongdee/cabbage-detection-counting"
 authors:
   - family-names: Wongdee
-    given-names: P.
-  - family-names: Teeyapan
-    given-names: K.
+    given-names: Panyapat
 preferred-citation:
   type: conference-paper
   title: "A Comparative Study of Deep Learning Models for Cabbage Detection and Counting in Drone Imagery"

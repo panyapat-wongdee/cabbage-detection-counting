@@ -57,9 +57,21 @@ def test_python_package_declares_apache_license() -> None:
     assert metadata["build-system"]["requires"] == ["setuptools>=77"]
 
 
-def test_notice_names_the_copyright_holders() -> None:
+def test_notice_names_the_copyright_holder() -> None:
     notice = Path("NOTICE").read_text(encoding="utf-8")
-    assert "Copyright 2026 Panyapat Wongdee and Kasemsit Teeyapan" in notice
+    assert "Copyright 2026 Panyapat Wongdee\n" in notice
+
+
+def test_software_and_paper_authorship_are_kept_apart() -> None:
+    """The repository has one author; the cited paper has two."""
+    import tomllib
+
+    citation = yaml.safe_load(Path("CITATION.cff").read_text(encoding="utf-8"))
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert [author["family-names"] for author in citation["authors"]] == ["Wongdee"]
+    assert project["authors"] == [{"name": "Panyapat Wongdee"}]
+    paper = citation["preferred-citation"]["authors"]
+    assert [author["family-names"] for author in paper] == ["Wongdee", "Teeyapan"]
 
 
 def test_licensing_doc_counts_match_the_weight_registry() -> None:

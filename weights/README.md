@@ -16,10 +16,10 @@ The registry separates the following concepts:
 - the framework source license;
 - the terms and notices applicable to the upstream pretrained artifact;
 - the training-data provenance and attribution;
-- the license for the authors' releasable fine-tuned contribution; and
+- the license for the author's releasable fine-tuned contribution; and
 - architecture and paper citations.
 
-The five torchvision records use Apache-2.0 for the authors' releasable
+The five torchvision records use Apache-2.0 for the author's releasable
 contribution, while retaining the torchvision BSD-3-Clause notice and COCO
 provenance. The nine Ultralytics records use `AGPL-3.0-only` for fine-tuned
 outputs under Ultralytics' default terms. Apache-2.0 does not override terms

@@ -415,7 +415,7 @@ the IEEE paper, external dataset or publications, third-party software,
 pretrained weights, or Ultralytics-derived models.
 
 Fine-tuned torchvision weights are intended to carry Apache-2.0 for the
-authors' releasable contribution while retaining the upstream BSD-3-Clause
+author's releasable contribution while retaining the upstream BSD-3-Clause
 notice and MS COCO provenance. Fine-tuned Ultralytics weights are
 `AGPL-3.0-only` under Ultralytics' default terms and require the corresponding
 source and notices. Pretrained weights are not distributed here; obtain them

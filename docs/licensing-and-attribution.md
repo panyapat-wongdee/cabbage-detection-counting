@@ -76,7 +76,7 @@ Ultralytics-provided checkpoint or integration.
 ## Fine-tuned outputs
 
 Fine-tuned torchvision weights may be released externally under Apache-2.0
-only for the authors' releasable contribution, with all upstream notices,
+only for the author's releasable contribution, with all upstream notices,
 COCO provenance, dataset attribution, and any other applicable terms bundled
 alongside the artifact. Fine-tuned Ultralytics weights are released externally
 under `AGPL-3.0-only` unless an applicable written Enterprise agreement grants
@@ -93,7 +93,7 @@ The fine-tuned licence boundary was confirmed on 2026-09-24 against the
 upstream statements it rests on. torchvision's pre-trained model notice says
 its models "may have their own licenses or terms and conditions derived from
 the dataset used for training", which is why the torchvision archives license
-only the authors' contribution under Apache-2.0 and state that the torchvision
+only the author's contribution under Apache-2.0 and state that the torchvision
 BSD-3-Clause notice and MS COCO provenance are retained and that COCO image
 licences are not relicensed. Each torchvision archive bundles the full text of
 [`LICENSES/BSD-3-Clause-torchvision.txt`](../LICENSES/BSD-3-Clause-torchvision.txt)
