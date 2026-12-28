@@ -90,7 +90,7 @@ def measure_torchvision(run_dir: Path, checkpoint: Path) -> ModelComplexity:
     from .torchvision_models import build_torchvision_model, detector_input_size
 
     config = load_config(Path(run_dir) / "config.yaml")
-    state = torch.load(checkpoint, map_location="cpu", weights_only=False)["model_state"]
+    state = torch.load(checkpoint, map_location="cpu", weights_only=True)["model_state"]
     run_model = build_torchvision_model(config, weights=None)
     run_model.load_state_dict(state)
     run_model.eval()

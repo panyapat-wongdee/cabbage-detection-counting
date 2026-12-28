@@ -68,3 +68,23 @@ def test_torchvision_train_reports_initialization_stages(tmp_path: Path, monkeyp
     assert "building model" in terminal
     assert "building data loaders" in terminal
     assert "starting trainer" in terminal
+
+
+class _NotAWeight:
+    """Stands in for arbitrary pickled code inside a downloaded checkpoint."""
+
+
+def test_torchvision_prediction_refuses_a_checkpoint_with_pickled_objects(tmp_path: Path, monkeypatch):
+    import pickle
+
+    config = replace(
+        load_config(Path("configs/torchvision/faster_rcnn.yaml")),
+        execution=ExecutionConfig(device="cpu", workers=0, seed=17),
+    )
+    adapter = TorchvisionAdapter(config)
+    monkeypatch.setattr(adapter, "build", lambda: torch.nn.Linear(1, 1))
+    checkpoint = tmp_path / "best.pt"
+    torch.save({"model_state": torch.nn.Linear(1, 1).state_dict(), "extra": _NotAWeight()}, checkpoint)
+
+    with pytest.raises(pickle.UnpicklingError):
+        adapter.predict(tmp_path / "frame.png", checkpoint)

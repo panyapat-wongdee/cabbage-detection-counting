@@ -88,13 +88,17 @@ def resolve_device(requested: str):
     torch = _torch()
     if requested == "cpu":
         return torch.device("cpu")
+    unavailable = (
+        f"requested device {requested!r} is not available; set execution.device: cpu in the config, "
+        "or pass --device cpu to predict"
+    )
     if not torch.cuda.is_available():
-        raise RuntimeError(f"requested device {requested!r} is not available")
+        raise RuntimeError(unavailable)
     if requested == "cuda":
         return torch.device("cuda")
     index = int(requested.split(":", 1)[1])
     if index >= torch.cuda.device_count():
-        raise RuntimeError(f"requested device {requested!r} is not available")
+        raise RuntimeError(unavailable)
     return torch.device(requested)
 
 

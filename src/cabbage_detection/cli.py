@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Final, Literal, Sequence
 
 from .artifact_paths import run_artifact_path
-from .config import ExperimentConfig, load_config
+from .config import ExperimentConfig, load_config, validate_device
 from .data.layout import validate_dataset_root
 from .data.manifests import build_manifest, read_manifest, write_manifest
 from .data.coco import read_coco_detection
@@ -49,6 +49,7 @@ from .evaluation.ultralytics_native import evaluate_ultralytics_native
 from .artifacts import finalize_reproduction_run, write_run_metadata
 from .reproduction_evidence import collect_run_evidence
 from .training.runner import run_prediction, run_predictions, run_training
+from .training.torchvision_trainer import resolve_device
 from .progress import progress, status
 
 
@@ -260,8 +261,24 @@ def finalize_reproduction(
     )
 
 
-def predict(config_path: Path, source: Path, checkpoint_path: Path, output_path: Path) -> Path:
+def _prediction_config(config_path: Path, device: str | None) -> ExperimentConfig:
+    """Load the config, apply a device override, and check the device exists."""
+    config = load_config(Path(config_path))
+    if device is not None:
+        config = replace(config, execution=replace(config.execution, device=validate_device(device)))
+    if config.execution.device != "cpu":
+        try:
+            resolve_device(config.execution.device)
+        except RuntimeError as error:
+            raise ValueError(str(error)) from error
+    return config
+
+
+def predict(
+    config_path: Path, source: Path, checkpoint_path: Path, output_path: Path, device: str | None = None
+) -> Path:
     """Run prediction and require adapters to return canonical records."""
+    config = _prediction_config(config_path, device)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     console_path = output_path.parent / "console.log"
@@ -269,7 +286,7 @@ def predict(config_path: Path, source: Path, checkpoint_path: Path, output_path:
         f"prediction started: source={Path(source).name} checkpoint={Path(checkpoint_path).name}",
         log_file=console_path,
     )
-    records = run_prediction(load_config(Path(config_path)), Path(source), Path(checkpoint_path))
+    records = run_prediction(config, Path(source), Path(checkpoint_path))
     if not all(hasattr(record, "image_id") and hasattr(record, "detections") for record in records):
         raise ValueError("prediction adapter did not return canonical PredictionRecord values")
     from .evaluation.io import write_prediction_records
@@ -657,6 +674,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     predict_parser.add_argument("--source", type=Path, required=True)
     predict_parser.add_argument("--checkpoint", type=Path, required=True)
     predict_parser.add_argument("--output", type=Path, required=True)
+    predict_parser.add_argument("--device", help="cpu, cuda, or cuda:<index> (default: execution.device in the config)")
     unified_eval = subparsers.add_parser("evaluate")
     unified_eval.add_argument(
         "--run", type=Path, required=True, help="training run directory holding config.yaml and checkpoints/best.pt"
@@ -747,7 +765,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "promote-run":
             promote_run(args.run, args.results, args.dataset, split=args.split)
         elif args.command == "predict":
-            predict(args.config, args.source, args.checkpoint, args.output)
+            predict(args.config, args.source, args.checkpoint, args.output, device=args.device)
         elif args.command == "audit-dataset-migration":
             source_root, annotations = resolve_dataset_inputs(
                 args.dataset_root, args.source_root, args.annotations

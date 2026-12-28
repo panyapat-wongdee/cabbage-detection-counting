@@ -119,7 +119,7 @@ def test_training_records_optimizer_and_best_checkpoint(tmp_path: Path):
     assert result.epochs_completed == 2
     assert result.metric_name == "train_loss"
     assert result.checkpoint.exists()
-    payload = torch.load(result.checkpoint, map_location="cpu", weights_only=False)
+    payload = torch.load(result.checkpoint, map_location="cpu", weights_only=True)
     assert payload["config"]["training"]["learning_rate"] == 0.001
     assert payload["optimizer"]["param_groups"][0]["momentum"] == 0.9
     assert payload["epoch"] in {1, 2}
@@ -223,8 +223,8 @@ def test_training_writes_log_curves_best_summary_and_resolved_config(tmp_path: P
 
     import torch
 
-    assert torch.load(result.checkpoint, map_location="cpu", weights_only=False)["epoch"] == 1
-    assert torch.load(result.last_checkpoint, map_location="cpu", weights_only=False)["epoch"] == 2
+    assert torch.load(result.checkpoint, map_location="cpu", weights_only=True)["epoch"] == 1
+    assert torch.load(result.last_checkpoint, map_location="cpu", weights_only=True)["epoch"] == 2
 
 
 def test_training_reports_stages_to_terminal_and_console_log(tmp_path: Path, capsys):

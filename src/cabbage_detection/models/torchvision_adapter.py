@@ -91,7 +91,7 @@ class TorchvisionAdapter(ModelAdapter):
         model = self.build()
         if self.config.native_score_threshold is not None:
             apply_native_score_threshold(model, self.config.native_score_threshold)
-        payload = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        payload = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         model.load_state_dict(payload["model_state"])
         device = torch.device(self.config.execution.device)
         return model.to(device).eval(), device, checkpoint_path

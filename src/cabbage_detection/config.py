@@ -268,6 +268,13 @@ def _section(data: dict[str, Any], name: str, keys: set[str]) -> dict[str, Any]:
     return value
 
 
+def validate_device(device: str) -> str:
+    """Return a supported device string or raise ``ValueError``."""
+    if device not in {"cpu", "cuda"} and not re.fullmatch(r"cuda:\d+", device):
+        raise ValueError("device must be cpu, cuda, or cuda:<index>")
+    return device
+
+
 def load_config(path: Path) -> ExperimentConfig:
     """Load and strictly validate an experiment YAML configuration."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -562,9 +569,7 @@ def load_config(path: Path) -> ExperimentConfig:
     unknown_execution = set(execution_raw) - {"device", "workers", "seed"}
     if unknown_execution:
         raise ValueError(f"unknown execution key(s): {', '.join(sorted(unknown_execution))}")
-    device = str(execution_raw.get("device", "cpu"))
-    if device != "cpu" and device != "cuda" and not re.fullmatch(r"cuda:\d+", device):
-        raise ValueError("device must be cpu, cuda, or cuda:<index>")
+    device = validate_device(str(execution_raw.get("device", "cpu")))
     workers = execution_raw.get("workers")
     if workers is not None and (not isinstance(workers, int) or workers < 0):
         raise ValueError("workers must be a non-negative integer or null")

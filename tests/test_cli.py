@@ -401,6 +401,68 @@ def test_predict_writes_canonical_records(tmp_path: Path, monkeypatch):
     assert "schema_version" not in json.loads(output.read_text(encoding="utf-8"))
 
 
+def _predict_device(tmp_path: Path, monkeypatch, *extra: str) -> str:
+    """Run the predict CLI and return the device the adapter was configured with."""
+    seen = []
+
+    def fake_prediction(config, source, checkpoint):
+        seen.append(config.execution.device)
+        return [PredictionRecord("image", ())]
+
+    config = _config_file(tmp_path)
+    config.write_text(
+        config.read_text(encoding="utf-8") + "execution: {device: 'cuda:0', workers: 0, seed: 1}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("cabbage_detection.cli.run_prediction", fake_prediction)
+    monkeypatch.setattr("cabbage_detection.cli.resolve_device", lambda device: device)
+    main(
+        [
+            "predict",
+            "--config", str(config),
+            "--source", str(tmp_path / "image.png"),
+            "--checkpoint", str(tmp_path / "best.pt"),
+            "--output", str(tmp_path / "predictions.json"),
+            *extra,
+        ]
+    )
+    return seen[0]
+
+
+def test_predict_cli_device_overrides_the_config(tmp_path: Path, monkeypatch):
+    assert _predict_device(tmp_path, monkeypatch, "--device", "cpu") == "cpu"
+
+
+def test_predict_cli_keeps_the_config_device_by_default(tmp_path: Path, monkeypatch):
+    assert _predict_device(tmp_path, monkeypatch) == "cuda:0"
+
+
+def test_predict_cli_rejects_an_unknown_device(tmp_path: Path, monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        _predict_device(tmp_path, monkeypatch, "--device", "tpu")
+    assert "device must be cpu, cuda, or cuda:<index>" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("profile", ["torchvision/ssdlite", "ultralytics/yolo11n"])
+def test_predict_cli_explains_a_missing_gpu(tmp_path: Path, monkeypatch, capsys, profile: str):
+    """A CPU-only machine gets a usable message, not a torch traceback."""
+    torch = pytest.importorskip("torch")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    checkpoint = tmp_path / "best.pt"
+    checkpoint.write_bytes(b"never read")
+    with pytest.raises(SystemExit):
+        main(
+            [
+                "predict",
+                "--config", f"configs/{profile}.yaml",
+                "--source", str(tmp_path / "image.png"),
+                "--checkpoint", str(checkpoint),
+                "--output", str(tmp_path / "predictions.json"),
+            ]
+        )
+    assert "--device cpu" in capsys.readouterr().err
+
+
 def test_predict_cli_requires_checkpoint(tmp_path: Path):
     with pytest.raises(SystemExit):
         main(
