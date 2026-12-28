@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .coco import CocoDetectionDataset, read_coco_detection, resolve_coco_image_path
-from .coordinates import coco_xywh_to_yolo, format_yolo_box, yolo_to_coco_xywh
+from .coordinates import yolo_to_coco_xywh
 from .manifests import SplitManifest, read_manifest
 from ..progress import progress
 

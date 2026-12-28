@@ -8,8 +8,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from .coco import CocoDetectionDataset, coco_xywh_to_xyxy, resolve_coco_image_path, xyxy_to_yolo
-from .coordinates import format_yolo_box, yolo_to_coco_xywh
+from .coco import CocoDetectionDataset, resolve_coco_image_path
+from .coordinates import coco_xywh_to_xyxy, format_yolo_box, xyxy_to_yolo, yolo_to_coco_xywh
 from .manifests import SplitManifest
 from ..progress import progress
 

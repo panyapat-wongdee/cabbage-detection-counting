@@ -273,7 +273,6 @@ def test_release_tag_and_title_are_consistent_across_documents():
         Path("README.md"),
         notes,
         publishing,
-        Path("docs/release-checklist.md"),
         Path("weights/README.md"),
     ]
     for path in documents:
@@ -420,3 +419,26 @@ def test_quick_start_covers_machines_without_a_gpu():
     readme = Path("README.md").read_text(encoding="utf-8")
     section = readme.split("## Quick start", 1)[1].split("\n## ", 1)[0]
     assert "--device cpu" in section
+
+
+def test_docs_index_links_every_document():
+    index = Path("docs/README.md").read_text(encoding="utf-8")
+    for path in Path("docs").rglob("*.md"):
+        relative = path.relative_to("docs").as_posix()
+        # References, reports, and private notes are ignored local inputs.
+        if relative == "README.md" or path.parts[1] in {"references", "reports", "private", "superpowers"}:
+            continue
+        assert f"]({relative})" in index, f"docs/README.md does not link {relative}"
+
+
+def test_ci_checks_the_package_the_real_framework_and_runs_monthly():
+    # YAML 1.1 reads the bare key ``on`` as a boolean.
+    workflow = yaml.safe_load(Path(".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    assert {"push", "pull_request", "schedule", "workflow_dispatch"} <= set(workflow[True])
+    assert {"test", "ultralytics", "package", "lint"} <= set(workflow["jobs"])
+
+
+def test_dependabot_only_updates_github_actions():
+    """Library bumps could change results, so they stay a deliberate choice."""
+    config = yaml.safe_load(Path(".github/dependabot.yml").read_text(encoding="utf-8"))
+    assert [entry["package-ecosystem"] for entry in config["updates"]] == ["github-actions"]

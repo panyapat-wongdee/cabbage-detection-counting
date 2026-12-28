@@ -28,7 +28,7 @@ from cabbage_detection.config import (
 from cabbage_detection.evaluation.io import write_prediction_records, write_target_records
 from cabbage_detection.evaluation.records import Box, Detection, PredictionRecord, TargetRecord
 from cabbage_detection.training.loaders import build_torchvision_loaders
-from cabbage_detection.training.torchvision_trainer import DetectionLoaders, train_torchvision
+from cabbage_detection.training.torchvision_trainer import train_torchvision
 from cabbage_detection.evaluation.detection import DetectionReport
 
 

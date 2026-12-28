@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from cabbage_detection.data.coco import read_coco_detection, xyxy_to_yolo
+from cabbage_detection.data.coco import read_coco_detection
+from cabbage_detection.data.coordinates import xyxy_to_yolo
 from cabbage_detection.data.manifests import SplitManifest
 from cabbage_detection.data.yolo import prepare_yolo_dataset
 

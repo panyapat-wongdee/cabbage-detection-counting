@@ -10,7 +10,7 @@ import sys
 import tempfile
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Final, Literal, Sequence
+from typing import Final, Sequence
 
 from .artifact_paths import run_artifact_path
 from .config import ExperimentConfig, load_config, validate_device
@@ -50,7 +50,7 @@ from .artifacts import finalize_reproduction_run, write_run_metadata
 from .reproduction_evidence import collect_run_evidence
 from .training.runner import run_prediction, run_predictions, run_training
 from .training.torchvision_trainer import resolve_device
-from .progress import progress, status
+from .progress import status
 
 
 EVALUATION_TASKS: Final = ("detection", "counting")

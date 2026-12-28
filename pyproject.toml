@@ -65,3 +65,7 @@ markers = [
 ]
 [project.scripts]
 cabbage-detection = "cabbage_detection.cli:main"
+
+# Bug checks only (syntax errors, unused or undefined names); style is not enforced.
+[tool.ruff.lint]
+select = ["E9", "F"]

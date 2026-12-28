@@ -9,8 +9,6 @@ from cabbage_detection.cli import evaluate_canonical, evaluate_counts, main, pre
 from cabbage_detection.evaluation.io import write_prediction_records, write_target_records
 from cabbage_detection.evaluation.counting import evaluate_counting
 from cabbage_detection.evaluation.records import Box, Detection, PredictionRecord, TargetRecord
-from cabbage_detection.data.manifests import SplitManifest, write_manifest
-from cabbage_detection.data.manifests import _digest
 
 
 def _layout(tmp_path: Path) -> Path:

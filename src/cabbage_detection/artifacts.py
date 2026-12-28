@@ -190,7 +190,7 @@ def _git_revision() -> str:
     try:
         repository = str(Path.cwd().resolve()).replace("\\", "/")
         return subprocess.check_output(
-            ["git", f"-c", f"safe.directory={repository}", "rev-parse", "HEAD"], text=True
+            ["git", "-c", f"safe.directory={repository}", "rev-parse", "HEAD"], text=True
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"

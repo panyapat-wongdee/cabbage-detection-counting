@@ -7,9 +7,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from pathlib import PurePosixPath
-from typing import Sequence
 
-from .coordinates import coco_xywh_to_xyxy, xyxy_to_yolo
+from .coordinates import coco_xywh_to_xyxy
 
 
 @dataclass(frozen=True)

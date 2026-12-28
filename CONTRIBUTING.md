@@ -7,6 +7,9 @@ python -m pip install -e ".[dev]"
 pytest -q
 ```
 
+CI also runs the [Ruff](https://docs.astral.sh/ruff/) bug checks configured in
+`pyproject.toml`; run them locally with `pipx run ruff check`.
+
 Install `.[torchvision,dev]` or `.[ultralytics,dev]` when working on a
 framework adapter. The CUDA-pinned `requirements.txt` is reserved for actual
 research reproduction environments.

@@ -3,9 +3,35 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  # Monthly: the dependency ranges are open, so a new PyTorch or Ultralytics
+  # release can break an unchanged repository.
+  schedule:
+    - cron: "17 3 1 * *"
+
+permissions:
+  contents: read
 
 jobs:
   test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+      - run: python -m pip install -e ".[torchvision,analysis,dev]"
+      - run: pytest -q
+
+  ultralytics:
+    name: Real Ultralytics models (latest release)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -14,5 +40,33 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
-      - run: python -m pip install -e ".[torchvision,analysis,dev]"
-      - run: pytest -q
+      - run: python -m pip install -e ".[ultralytics,dev]"
+      # Random weights built offline; nothing is downloaded or trained.
+      - run: pytest -q tests/integration/test_ultralytics_smoke.py tests/models/test_ultralytics_adapter.py tests/training tests/test_extension_models.py
+
+  package:
+    name: Build and install the package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m build --outdir "$RUNNER_TEMP/dist"
+      - name: Install the wheel outside the checkout and start the CLI
+        run: |
+          python -m pip install "$RUNNER_TEMP"/dist/*.whl
+          cd "$RUNNER_TEMP"
+          cabbage-detection --help
+
+  lint:
+    name: Ruff bug checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ruff==0.17.8
+      - run: ruff check
