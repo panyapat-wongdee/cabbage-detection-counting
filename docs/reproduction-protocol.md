@@ -79,7 +79,7 @@ their backbones do not receive 512×512:
 | Faster R-CNN, RetinaNet, FCOS | 512×512 | 800×800 | default `min_size=800` |
 | SSD | 512×512 | 300×300 | `fixed_size=(300, 300)` of SSD300 |
 | SSDLite | 512×512 | 320×320 | `fixed_size=(320, 320)` of SSDLite320 |
-| YOLOv8, YOLO11, RT-DETR-L | 512×512 | 512×512 | none |
+| YOLOv8, YOLO11, YOLO12, YOLO26, RT-DETR-L | 512×512 | 512×512 | none |
 
 For SSD and SSDLite the builder also sets `min_size` and `max_size` to 512, but
 `fixed_size` takes precedence, so those two assignments have no effect. They
@@ -102,8 +102,9 @@ at most 0.008, and SSDLite's recall falls further, so its low recall is not a
 consequence of the 320-pixel input.
 
 Parameter and FLOP counts (`scripts/measure_complexity.py`) are taken at a
-common 512×512 detector input for every model, and each count records the
-input the released run actually used as `run_detector_input`.
+common 512×512 detector input for every model (`gflops`) and at the input the
+released run actually used (`run_gflops` at `run_detector_input`). The README
+tables report the latter.
 
 ## Metrics
 

@@ -76,29 +76,20 @@ gh release edit reproduced-checkpoints-v1.0.0 `
   --notes-file docs/releases/reproduced-checkpoints-v1.0.0.md
 ```
 
-## Adding runs to the published release
+## Adding runs after publication
 
-The release is one tag holding every released run. After new runs are
-promoted, rebuild the manifest and the archives with the commands above,
-commit and push, move the tag to the commit that holds the new manifest, and
-replace the assets in place:
+A published release is not changed in place: its tag and assets are what
+earlier downloads and the AGPL corresponding-source notices refer to. A
+repository ruleset blocks updating or deleting `reproduced-checkpoints-*` tags,
+so moving one is rejected by GitHub.
 
-```powershell
-git tag -f reproduced-checkpoints-v1.0.0
-git push --force origin refs/tags/reproduced-checkpoints-v1.0.0
-```
+Release new or retrained runs under a new version instead, for example
+`reproduced-checkpoints-v1.1.0`:
 
-Moving a published tag rewrites what it names, so do it only before anyone
-depends on the old target, as was the case for v1.0.0 while the repository was
-private. Then replace the assets and the release body:
-
-```powershell
-gh release upload reproduced-checkpoints-v1.0.0 `
-  (Get-ChildItem dist/releases/reproduced-checkpoints-v1.0.0/*.zip).FullName `
-  dist/releases/reproduced-checkpoints-v1.0.0/SHA256SUMS `
-  dist/releases/reproduced-checkpoints-v1.0.0/release-manifest.json `
-  --clobber
-gh release edit reproduced-checkpoints-v1.0.0 `
-  --title "Reproduced checkpoints v1.0.0: fourteen detection models and five input-size variants" `
-  --notes-file docs/releases/reproduced-checkpoints-v1.0.0.md
-```
+1. In `src/cabbage_detection/release_artifacts.py`, set the new tag, title, and
+   archive-name version, and update the documents that name the tag and title; `tests/test_public_docs.py` lists those documents.
+2. Write a new release body under `docs/releases/`, and add it and the new
+   manifest to `configs/publication-boundary.yaml`.
+3. Build the manifest and the archives with the commands above, using the new
+   version in every path, then commit and push.
+4. Publish with `gh release create` and the new tag.

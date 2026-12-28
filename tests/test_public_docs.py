@@ -398,3 +398,25 @@ def test_readme_tables_equal_what_the_generator_renders():
         root / "model_comparison_test_detector512.json",
         root / "model_complexity.json",
     ) in readme
+
+
+def test_protocol_input_size_table_covers_every_model_family():
+    text = Path("docs/reproduction-protocol.md").read_text(encoding="utf-8")
+    table = text.split("## Detector input size", 1)[1].split("\n## ", 1)[0]
+    rows = "\n".join(line for line in table.splitlines() if line.startswith("|"))
+    for family in ("Faster R-CNN", "RetinaNet", "FCOS", "SSD", "SSDLite",
+                   "YOLOv8", "YOLO11", "YOLO12", "YOLO26", "RT-DETR-L"):
+        assert family in rows, f"{family} is missing from the input-size table"
+
+
+def test_publishing_procedure_never_moves_a_published_tag():
+    """A repository ruleset blocks updating reproduced-checkpoints-* tags."""
+    text = Path("docs/releases/publishing.md").read_text(encoding="utf-8")
+    for command in ("git tag -f", "git push --force", "--clobber"):
+        assert command not in text
+
+
+def test_quick_start_covers_machines_without_a_gpu():
+    readme = Path("README.md").read_text(encoding="utf-8")
+    section = readme.split("## Quick start", 1)[1].split("\n## ", 1)[0]
+    assert "--device cpu" in section
