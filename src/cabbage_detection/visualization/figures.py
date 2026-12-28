@@ -4,18 +4,22 @@
 measured model complexity. ``detection`` overlays one image's counting
 outcome for one or more models, using the same confidence filter and
 one-to-one matching rule as the counting metrics, so every box colour is the
-match the reported TP/FP/FN totals were computed from.
+match the reported TP/FP/FN totals were computed from. ``counting`` plots
+predicted against annotated counts per image, and ``training`` redraws every
+run's learning curves from its tracked ``training_log.csv``.
 
-Both figures use a print-style layout: serif type, inward ticks, framework
+The figures use a print-style layout: serif type, inward ticks, framework
 encoded by marker shape as well as colour so the figure survives greyscale
-printing. The chart is also saved as SVG for print use; PDF is not used
+printing. The comparison chart is also saved as SVG for print use; PDF is not used
 because the publication boundary keeps PDFs out of the tree.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -397,6 +401,116 @@ def plot_counting_overlay(
     return counts
 
 
+# Best counting F1, closest total, largest over-count, largest under-count.
+COUNT_AGREEMENT_RUNS = ("fcos", "yolo26m", "rt-detr-l", "ssdlite")
+
+
+def _scope_mark(run: str) -> str:
+    from ..release_artifacts import study_scope
+
+    return SCOPE_MARKS[study_scope(run)]
+
+
+def plot_count_agreement(
+    results_root: Path, runs: Sequence[str], output_path: Path, split: str = "test"
+) -> dict[str, tuple[int, int]]:
+    """Predicted against annotated count per image, one panel per run.
+
+    Returns each run's ``(predicted, annotated)`` totals, which the panel
+    subtitles report, so a caller can check them against ``counting.json``.
+    """
+    counts: dict[str, list[tuple[int, int]]] = {}
+    for run in runs:
+        path = Path(results_root) / run / split / "per_image.csv"
+        with path.open(encoding="utf-8", newline="") as stream:
+            counts[run] = [
+                (int(row["predicted_count"]), int(row["actual_count"])) for row in csv.DictReader(stream)
+            ]
+    upper = 10 * math.ceil(max(max(pair) for rows in counts.values() for pair in rows) / 10)
+
+    plt = _pyplot()
+    figure, axes = plt.subplots(1, len(runs), figsize=(1.95 * len(runs), 2.38), sharex=True, sharey=True,
+                                squeeze=False, layout="constrained")
+    totals = {}
+    for axis, run in zip(axes[0], runs):
+        style = FRAMEWORK_STYLE["torchvision" if run in ("faster_rcnn", "ssd", "retinanet", "fcos", "ssdlite")
+                                else "ultralytics"]
+        predicted, actual = zip(*counts[run])
+        totals[run] = (sum(predicted), sum(actual))
+        error = (totals[run][0] - totals[run][1]) / totals[run][1]
+        axis.plot([0, upper], [0, upper], color="#8c8c8c", linewidth=0.8, linestyle=(0, (4, 3)), zorder=2)
+        axis.scatter(actual, predicted, s=15, marker=style["marker"], color=style["color"], alpha=0.55,
+                     linewidths=0, zorder=3, clip_on=False)
+        axis.set_title(f"{MODEL_LABELS.get(run, run)}{_scope_mark(run)}", pad=17)
+        axis.text(0.5, 1.03, f"{totals[run][0]:,} of {totals[run][1]:,} ({100 * error:+.1f}%)".replace("-", "\u2212"),
+                  transform=axis.transAxes, ha="center", va="bottom", fontsize=7.8, color="#404040")
+        axis.set_xlim(0, upper)
+        axis.set_ylim(0, upper)
+        axis.set_aspect("equal")
+        axis.set_xticks(range(0, upper + 1, 20))
+        axis.set_yticks(range(0, upper + 1, 20))
+        axis.grid(True, color=GRID, linewidth=0.5, linestyle=(0, (4, 3)))
+        axis.set_axisbelow(True)
+    axes[0][0].set_ylabel("Predicted cabbages")
+    axes[0][0].text(0.05, 0.95, "over-count", transform=axes[0][0].transAxes, va="top", fontsize=7, style="italic")
+    axes[0][0].text(0.95, 0.05, "under-count", transform=axes[0][0].transAxes, ha="right", fontsize=7, style="italic")
+    figure.supxlabel("Annotated cabbages per image", fontsize=9)
+    _save(figure, output_path)
+    plt.close(figure)
+    return totals
+
+
+def plot_training_curves(runs_root: Path, runs: Sequence[str], output_dir: Path) -> list[Path]:
+    """Redraw loss and validation mAP per run from the tracked training logs.
+
+    The PNGs inside each run directory are evidence whose digests the run
+    metadata records, so they are never rewritten; these are readable copies.
+    """
+    logs = {}
+    for run in runs:
+        folder = Path(runs_root) / run / "logs"
+        with (folder / "training_log.csv").open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        best = json.loads((folder / "best_epoch.json").read_text(encoding="utf-8"))["epoch"]
+        logs[run] = rows, int(best)
+
+    figures = (
+        ("training_loss.png", "Loss", (("train_loss_mean", "training", "#8c8c8c"), ("val_loss", "validation", VIOLET))),
+        ("validation_map.png", "Validation mAP", (("val_map50", "mAP@50", "#8c8c8c"),
+                                                  ("val_map50_95", "mAP@50:95", VIOLET))),
+    )
+    plt = _pyplot()
+    columns = min(5, len(runs) + 1)
+    # One spare cell holds the legend.
+    grid_rows = math.ceil((len(runs) + 1) / columns)
+    outputs = []
+    for name, ylabel, series in figures:
+        shared = ylabel != "Loss"  # losses are framework-specific and not comparable
+        figure, axes = plt.subplots(grid_rows, columns, figsize=(1.9 * columns, 1.6 * grid_rows + 0.3),
+                                    sharex=True, sharey=shared, squeeze=False, layout="constrained")
+        cells = list(axes.flat)
+        for axis, run in zip(cells, runs):
+            rows, best = logs[run]
+            for column, label, color in series:
+                points = [(int(row["epoch"]), float(row[column])) for row in rows if row[column] != ""]
+                axis.plot(*zip(*points), color=color, linewidth=1.1, label=label)
+            axis.axvline(best, color=INK, linewidth=0.7, linestyle=(0, (2, 2)), label="best epoch")
+            axis.set_title(f"{MODEL_LABELS.get(run, run)}{_scope_mark(run)}", pad=4)
+            axis.set_ylim(0, 1 if shared else None)
+            axis.tick_params(labelsize=7, labelbottom=True)
+            axis.grid(True, color=GRID, linewidth=0.4)
+            axis.set_axisbelow(True)
+        for axis in cells[len(runs):]:
+            axis.axis("off")
+        handles, labels = cells[0].get_legend_handles_labels()
+        cells[len(runs)].legend(handles, labels, loc="center", fontsize=8.5)
+        figure.supxlabel("Epoch", fontsize=9)
+        figure.supylabel(ylabel, fontsize=9)
+        outputs.append(_save(figure, Path(output_dir) / name, dpi=200))
+        plt.close(figure)
+    return outputs
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render the README figures from evaluation outputs.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -415,7 +529,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     detection.add_argument("--image-id", required=True)
     detection.add_argument("--output", type=Path, default=Path("docs/figures/counting_example.jpg"))
 
+    counting = commands.add_parser("counting", help="predicted vs. annotated count per image")
+    counting.add_argument("--results-root", type=Path, default=Path("results/reproduced"))
+    counting.add_argument("--run", action="append", help="run to plot; repeat for one panel per run")
+    counting.add_argument("--output", type=Path, default=Path("docs/figures/count_agreement_test.png"))
+
+    training = commands.add_parser("training", help="learning curves from the tracked training logs")
+    training.add_argument("--runs-root", type=Path, default=Path("runs/reproduced"))
+    training.add_argument("--run", action="append", help="run to plot; default: every model's primary run")
+    training.add_argument("--output-dir", type=Path, default=Path("docs/figures"))
+
     args = parser.parse_args(argv)
+    if args.command == "counting":
+        totals = plot_count_agreement(args.results_root, args.run or COUNT_AGREEMENT_RUNS, args.output)
+        print(json.dumps({"output": args.output.as_posix(), "totals": totals}))
+        return 0
+    if args.command == "training":
+        for path in plot_training_curves(args.runs_root, args.run or list(MODEL_LABELS), args.output_dir):
+            print(path.as_posix())
+        return 0
     if args.command == "comparison":
         print(plot_model_comparison(args.comparison, args.complexity, args.output))
         return 0

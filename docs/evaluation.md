@@ -314,5 +314,7 @@ runs the first two steps:
 python scripts/compare_models.py --split test
 python scripts/measure_complexity.py --run runs/reproduced/yolo11m   # repeat --run per run
 python scripts/make_figures.py comparison
+python scripts/make_figures.py counting
+python scripts/make_figures.py training                                # curves in training.md
 python scripts/make_tables.py results                                  # the README results table
 ```

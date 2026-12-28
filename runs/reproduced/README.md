@@ -18,6 +18,10 @@ run that passes the evidence validator may use `result_status:
 reproduced_verified`. A configuration load, one-image prediction, or wiring
 smoke is not a reproduced result.
 
+The epoch axis of the PNGs under `plots/` is overcrowded; they are kept
+unchanged because the run metadata records their digests. Readable curves drawn
+from the same logs are in [`docs/training.md`](../../docs/training.md#learning-curves).
+
 A completed run groups `config.yaml`, `metadata.json`, `checkpoints/`,
 `logs/`, and `plots/`. Ultralytics runs additionally keep the native
 trainer's own output under `framework/`.

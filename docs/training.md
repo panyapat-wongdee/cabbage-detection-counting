@@ -100,3 +100,22 @@ calls `scripts/finalize_reproduction.py`) turns a candidate into a result, and
 only after its evidence is verified. Evaluate the resulting
 run with `scripts/evaluate.py` ([`evaluation.md`](evaluation.md)); it takes the run
 directory directly, so no checkpoint path is copied by hand.
+
+## Learning curves
+
+Validation mAP of the fourteen primary runs, redrawn from each run's tracked
+`logs/training_log.csv` with `scripts/make_figures.py training`:
+
+![Validation mAP@50 and mAP@50:95 against epoch for the fourteen models, one panel each, with the selected best epoch marked. Most of the gain comes in the first 100 epochs; SSDLite stays lowest.](figures/validation_map.png)
+
+![Training and validation loss against epoch for the fourteen models, one panel each. Validation loss levels off for every model and rises slightly for SSD; SSD, YOLO12m, YOLO11m and YOLOv8m end with the widest gap to the training loss.](figures/training_loss.png)
+
+The best epoch is chosen on validation mAP (torchvision) or Ultralytics' own
+fitness, not on loss. Losses are defined differently by each framework and
+model, so compare them within a panel only. Validation mAP is also not
+comparable between the two frameworks here: torchvision runs score detections
+above the configured confidence, Ultralytics runs use its native validation.
+
+The PNGs under `runs/reproduced/<run>/plots/` were drawn by an earlier version
+that labelled all 500 epochs, so their epoch axis is unreadable. They are kept
+because each run's `metadata.json` records their SHA-256.

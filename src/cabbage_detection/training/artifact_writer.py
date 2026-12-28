@@ -7,13 +7,12 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from ..artifact_paths import run_artifact_path
 from ..progress import status
 
 if TYPE_CHECKING:
-    from ..config import ExperimentConfig
     from .torchvision_trainer import EpochMetrics, TrainingResult
 
 
@@ -107,6 +106,15 @@ def write_epoch(row: "EpochMetrics", run_dir: Path) -> None:
     )
 
 
+def _format_epoch_axis(axis, epochs) -> None:
+    """Whole-number epoch ticks, few enough to stay readable on long runs."""
+    from matplotlib.ticker import MaxNLocator
+
+    axis.xaxis.set_major_locator(MaxNLocator(nbins=10, integer=True))
+    if len(epochs) == 1:
+        axis.set_xlim(epochs[0] - 0.5, epochs[0] + 0.5)
+
+
 def render_training_plots(
     curve_data: dict[str, list[float] | list[int]],
     best_epoch: int,
@@ -129,20 +137,19 @@ def render_training_plots(
     plot_dir = Path(run_dir) / "plots"
     plot_dir.mkdir(parents=True, exist_ok=True)
     epochs = curve_data["epochs"]
+    # Markers show isolated epochs of a short run; on a long one they merge.
+    marker = "o" if len(epochs) <= 50 else None
 
     figure, axis = plt.subplots(figsize=(7, 4.5), dpi=120)
-    axis.plot(epochs, curve_data["train_loss"], marker="o", label="Mean training batch loss")
+    axis.plot(epochs, curve_data["train_loss"], marker=marker, label="Mean training batch loss")
     val_loss = curve_data.get("val_loss", [])
     if val_loss:
-        axis.plot(epochs, val_loss, marker="o", label="Mean validation loss")
+        axis.plot(epochs, val_loss, marker=marker, label="Mean validation loss")
     axis.set_xlabel("Epoch")
     axis.set_ylabel("Loss")
     axis.set_title(f"{title_prefix} training loss")
-    axis.set_xticks(epochs)
-    axis.set_xticklabels([str(epoch) for epoch in epochs])
     axis.axvline(best_epoch, linestyle=":", color="tab:green", label=f"best epoch ({best_epoch})")
-    if len(epochs) == 1:
-        axis.set_xlim(epochs[0] - 0.5, epochs[0] + 0.5)
+    _format_epoch_axis(axis, epochs)
     axis.grid(True, alpha=0.3)
     axis.legend()
     figure.tight_layout()
@@ -153,19 +160,16 @@ def render_training_plots(
     map50 = curve_data["val_map50"]
     map50_95 = curve_data["val_map50_95"]
     if map50:
-        axis.plot(epochs, map50, marker="o", label="Validation mAP@50")
+        axis.plot(epochs, map50, marker=marker, label="Validation mAP@50")
     if map50_95:
-        axis.plot(epochs, map50_95, marker="o", label="Validation mAP@50:95")
+        axis.plot(epochs, map50_95, marker=marker, label="Validation mAP@50:95")
     axis.set_xlabel("Epoch")
     axis.set_ylabel("mAP")
     axis.set_title(f"{title_prefix} validation metrics")
     axis.set_ylim(0, 1)
-    axis.set_xticks(epochs)
-    axis.set_xticklabels([str(epoch) for epoch in epochs])
     if epochs:
         axis.axvline(best_epoch, linestyle=":", color="tab:green", label=f"best epoch ({best_epoch})")
-    if len(epochs) == 1:
-        axis.set_xlim(epochs[0] - 0.5, epochs[0] + 0.5)
+    _format_epoch_axis(axis, epochs)
     axis.grid(True, alpha=0.3)
     handles, _ = axis.get_legend_handles_labels()
     if handles:

@@ -87,3 +87,40 @@ def test_make_figures_entrypoint_runs_without_pythonpath():
 
     assert completed.returncode == 0, completed.stderr
     assert "comparison" in completed.stdout and "detection" in completed.stdout
+
+
+def _per_image(root: Path, run: str, rows: list[tuple[int, int]]) -> None:
+    folder = root / run / "test"
+    folder.mkdir(parents=True)
+    lines = ["image_id,predicted_count,actual_count,count_error,fdr,fnr,f1"]
+    lines += [f"img{index},{predicted},{actual},0,0,0,1" for index, (predicted, actual) in enumerate(rows)]
+    (folder / "per_image.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_count_agreement_totals_come_from_the_per_image_rows(tmp_path):
+    from cabbage_detection.visualization.figures import plot_count_agreement
+
+    _per_image(tmp_path, "fcos", [(11, 10), (22, 20)])
+    _per_image(tmp_path, "ssdlite", [(5, 10), (10, 20)])
+
+    totals = plot_count_agreement(tmp_path, ["fcos", "ssdlite"], tmp_path / "counts.png")
+
+    assert totals == {"fcos": (33, 30), "ssdlite": (15, 30)}
+    assert (tmp_path / "counts.png").read_bytes().startswith(b"\x89PNG")
+
+
+def test_training_curves_are_rendered_from_the_tracked_log(tmp_path):
+    from cabbage_detection.visualization.figures import plot_training_curves
+
+    logs = tmp_path / "fcos" / "logs"
+    logs.mkdir(parents=True)
+    (logs / "training_log.csv").write_text(
+        "epoch,train_loss_mean,val_loss,val_map50,val_map50_95\n1,2.0,2.1,0.1,0.05\n2,1.0,1.1,0.5,0.3\n",
+        encoding="utf-8",
+    )
+    (logs / "best_epoch.json").write_text('{"epoch": 2}', encoding="utf-8")
+
+    outputs = plot_training_curves(tmp_path, ["fcos"], tmp_path / "figures")
+
+    assert [path.name for path in outputs] == ["training_loss.png", "validation_map.png"]
+    assert all(path.read_bytes().startswith(b"\x89PNG") for path in outputs)

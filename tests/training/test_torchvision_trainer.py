@@ -107,6 +107,32 @@ class MixedBatch:
         return 1
 
 
+def test_training_plots_keep_a_readable_epoch_axis_on_long_runs(tmp_path: Path, monkeypatch):
+    """500 epochs once drew 500 overlapping tick labels, a solid black bar."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from cabbage_detection.training.artifact_writer import render_training_plots
+
+    ticks = []
+    monkeypatch.setattr(
+        plt, "close", lambda figure: ticks.append([t for t in figure.axes[0].get_xticks() if 1 <= t <= 500])
+    )
+    epochs = list(range(1, 501))
+    series = [0.5] * 500
+    render_training_plots(
+        {"epochs": epochs, "train_loss": series, "val_loss": series, "val_map50": series, "val_map50_95": series},
+        best_epoch=493,
+        run_dir=tmp_path,
+    )
+
+    assert len(ticks) == 2
+    assert all(2 <= len(values) <= 12 for values in ticks)
+    assert all(float(value).is_integer() for values in ticks for value in values)
+
+
 def test_resolve_device_rejects_unavailable_cuda_index():
     with pytest.raises(RuntimeError, match="not available"):
         resolve_device("cuda:99")
