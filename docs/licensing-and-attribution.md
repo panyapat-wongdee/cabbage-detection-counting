@@ -66,7 +66,7 @@ and torchvision's pretrained-model disclaimer. COCO image records can carry
 per-image licenses, so the BSD software license must not be presented as a
 blanket license for COCO images or every model artifact.
 
-The five Ultralytics records use the official YOLO/RT-DETR assets documented by
+The nine Ultralytics records use the official YOLO/RT-DETR assets documented by
 Ultralytics. Their default trained-model terms are `AGPL-3.0-only`; the
 [AGPL text](../LICENSES/AGPL-3.0-only.txt) is retained for release bundles.
 The original Baidu RT-DETR architecture repository is separately attributed

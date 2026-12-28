@@ -3,6 +3,7 @@ from pathlib import Path
 import yaml
 
 from cabbage_detection.config import load_config
+from cabbage_detection.release_artifacts import TORCHVISION_MODELS
 
 
 def test_required_license_texts_are_present() -> None:
@@ -44,9 +45,30 @@ def test_citation_declares_revised_repository_license() -> None:
 
 
 def test_python_package_declares_apache_license() -> None:
-    metadata = Path("pyproject.toml").read_text(encoding="utf-8")
-    assert 'license = {file = "LICENSE"}' in metadata
-    assert "License :: OSI Approved :: Apache Software License" in metadata
+    """setuptools drops the license table and classifiers on 2027-02-18."""
+    import tomllib
+
+    metadata = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+    project = metadata["project"]
+    assert project["license"] == "Apache-2.0"
+    assert {"LICENSE", "NOTICE"} <= set(project["license-files"])
+    assert not any(item.startswith("License ::") for item in project.get("classifiers", ()))
+    # The SPDX string form needs setuptools 77 or newer.
+    assert metadata["build-system"]["requires"] == ["setuptools>=77"]
+
+
+def test_notice_names_the_copyright_holders() -> None:
+    notice = Path("NOTICE").read_text(encoding="utf-8")
+    assert "Copyright 2026 Panyapat Wongdee and Kasemsit Teeyapan" in notice
+
+
+def test_licensing_doc_counts_match_the_weight_registry() -> None:
+    registry = yaml.safe_load(Path("weights/provenance.yaml").read_text(encoding="utf-8"))["models"]
+    torchvision = sum(1 for name in registry if name in TORCHVISION_MODELS)
+    words = {5: "five", 9: "nine"}
+    text = Path("docs/licensing-and-attribution.md").read_text(encoding="utf-8")
+    assert f"The {words[torchvision]} torchvision records" in text
+    assert f"The {words[len(registry) - torchvision]} Ultralytics records" in text
 
 
 EXPECTED_MODELS = {
